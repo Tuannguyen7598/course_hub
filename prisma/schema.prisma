@@ -1,0 +1,102 @@
+// =====================================================================
+// Lược đồ CSDL CourseHub (MySQL 8) — Prisma ORM
+// Sinh client: npm run prisma:generate | Tạo migration: npm run prisma:migrate
+// =====================================================================
+
+// Sinh Prisma Client (TypeScript) dùng trong server/ và prisma/seed.ts
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Kết nối MySQL qua biến môi trường; shadow DB chỉ dùng khi chạy `prisma migrate dev`
+datasource db {
+  provider          = "mysql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+/// Giảng viên. Một giảng viên phụ trách nhiều khóa học (1-n).
+model Instructor {
+  id        String   @id @default(cuid())
+  name      String
+  bio       String   @db.Text
+  avatar    String   @db.Text
+  expertise Json /// Mảng chuỗi kỹ năng, ví dụ ["React","TypeScript"]
+  courses   Course[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Khóa học. Số chỗ còn trống = totalSeats - enrolledSeats.
+model Course {
+  id            String       @id @default(cuid())
+  title         String
+  description   String       @db.Text
+  category      String
+  level         String
+  instructorId  String
+  instructor    Instructor   @relation(fields: [instructorId], references: [id])
+  fee           Float /// Học phí (VNĐ)
+  totalSeats    Int
+  enrolledSeats Int          @default(0) /// Chỉ tăng qua API xác nhận đăng ký
+  syllabus      Json /// Mảng chuỗi nội dung từng tuần
+  schedule      String
+  duration      String
+  thumbnail     String       @db.Text
+  reviews       Review[]
+  enrollments   Enrollment[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+/// Đánh giá của học viên cho khóa học. Xóa khóa học → xóa đánh giá (Cascade).
+model Review {
+  id           String       @id @default(cuid())
+  courseId     String
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId       String
+  userName     String
+  userAvatar   String       @db.Text
+  rating       Int /// 1..5 sao (kiểm tra ở API)
+  content      String       @db.Text /// Tối đa 1000 ký tự (kiểm tra ở API)
+  images       Json /// Mảng URL / base64 data URL, tối đa 5 ảnh
+  createdAt    DateTime     @default(now())
+  helpfulCount Int          @default(0) /// Bộ đếm = số bản ghi ReviewVote, cập nhật trong transaction
+  status       ReviewStatus @default(VISIBLE)
+  votes        ReviewVote[]
+}
+
+/// Ghi danh: CART (trong giỏ) → CONFIRMED (đã xác nhận).
+model Enrollment {
+  id        String           @id @default(cuid())
+  courseId  String
+  course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId    String
+  status    EnrollmentStatus @default(CART)
+  createdAt DateTime         @default(now())
+
+  @@index([userId]) // tăng tốc truy vấn ghi danh theo người dùng (/api/bootstrap)
+}
+
+/// Lượt bình chọn "Hữu ích". Mỗi người chỉ vote một lần cho mỗi đánh giá.
+model ReviewVote {
+  id       String @id @default(cuid())
+  reviewId String
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId   String
+  value    Int    @default(1)
+
+  @@unique([reviewId, userId]) // ràng buộc 1 vote / người / đánh giá
+}
+
+/// Trạng thái hiển thị của đánh giá (admin kiểm duyệt)
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+}
+
+/// Trạng thái ghi danh
+enum EnrollmentStatus {
+  CART
+  CONFIRMED
+}

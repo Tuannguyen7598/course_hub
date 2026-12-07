@@ -1,0 +1,15 @@
+{
+  // Cấu hình kiểm tra kiểu cho backend (server/ + prisma/seed.ts).
+  // Backend chạy trực tiếp bằng tsx nên chỉ dùng để type-check: npm run typecheck:server
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": ["node"]
+  },
+  "include": ["server", "prisma/seed.ts"]
+}

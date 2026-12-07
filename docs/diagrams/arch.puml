@@ -1,0 +1,112 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classBorderColor #2F5597
+skinparam classHeaderBackgroundColor #E2EFDA
+skinparam packageBorderColor #7F7F7F
+hide circle
+
+package "Frontend (React + Vite)" {
+  class HomePage <<page>> {
+    - searchTerm : String
+    - categoryFilter : String
+    - levelFilter : String
+    + filteredCourses() : Course[]
+  }
+  class CourseDetailPage <<page>> {
+    + handleAddToCart() : void
+    + handleConfirm() : void
+  }
+  class AdminPage <<page>> {
+  }
+  class CourseManagement <<component>>
+  class InstructorManagement <<component>>
+  class ReviewModeration <<component>>
+  class ReviewForm <<component>> {
+    - rating : Int
+    - content : String
+    - images : String[]
+    + handleSubmit() : void
+  }
+  class ReviewList <<component>> {
+    - sortBy : 'newest' | 'helpful'
+    - starFilter : String
+    + toggleVote(reviewId) : void
+  }
+  class AppContext <<context>> {
+    - courses : Course[]
+    - instructors : Instructor[]
+    - reviews : Review[]
+    - enrollments : Enrollment[]
+    - reviewVotes : ReviewVote[]
+    - currentUserId : String
+    + refresh() : void
+    + addReview(review) : void
+    + toggleReviewVote(reviewId) : void
+    + moderateReview(reviewId, status) : void
+    + addToCart(courseId) : void
+    + confirmEnrollment(courseId) : void
+    + getEnrollmentStatus(courseId) : String
+    + addCourse / updateCourse / deleteCourse()
+    + addInstructor / updateInstructor / deleteInstructor()
+  }
+  class ApiClient <<service>> {
+    - API_BASE_URL : String
+    + fetchBootstrap(userId)
+    + createCourse / updateCourse / deleteCourse()
+    + createInstructor / updateInstructor / deleteInstructor()
+    + createReview(review)
+    + toggleReviewVote(reviewId, userId)
+    + moderateReview(reviewId, status)
+    + addEnrollmentToCart(courseId, userId)
+    + confirmEnrollment(courseId, userId)
+  }
+}
+
+package "Backend (Express + Prisma)" {
+  class ExpressServer <<controller>> {
+    + GET /api/bootstrap
+    + GET|POST|PUT|DELETE /api/courses
+    + GET|POST|PUT|DELETE /api/instructors
+    + GET|POST /api/reviews
+    + PATCH /api/reviews/:id/moderate
+    + POST /api/reviews/:id/vote
+    + POST /api/enrollments/cart
+    + POST /api/enrollments/confirm
+  }
+  class Mapper <<utility>> {
+    + mapCourse() : PublicCourse
+    + mapInstructor() : PublicInstructor
+    + mapReview() : PublicReview
+    + mapEnrollment() : PublicEnrollment
+  }
+  class PrismaClient <<ORM>> {
+    + course / instructor / review
+    + enrollment / reviewVote
+    + $transaction()
+  }
+}
+
+class "MySQL Database" as DB <<database>>
+
+HomePage --> AppContext
+CourseDetailPage --> AppContext
+CourseDetailPage *-- ReviewForm
+CourseDetailPage *-- ReviewList
+AdminPage *-- CourseManagement
+AdminPage *-- InstructorManagement
+AdminPage *-- ReviewModeration
+CourseManagement --> AppContext
+InstructorManagement --> AppContext
+ReviewModeration --> AppContext
+ReviewForm --> AppContext
+ReviewList --> AppContext
+AppContext --> ApiClient
+ApiClient ..> ExpressServer : HTTP/JSON
+ExpressServer --> Mapper
+ExpressServer --> PrismaClient
+PrismaClient --> DB
+@enduml

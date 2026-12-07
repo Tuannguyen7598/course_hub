@@ -1,0 +1,124 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 200
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #FDFDFD
+skinparam classBorderColor #2F5597
+skinparam classHeaderBackgroundColor #DDEBF7
+hide circle
+
+class HocVien <<actor>> {
+  - userId : String
+  - userName : String
+  - userAvatar : String
+  + timKiemKhoaHoc(tuKhoa, danhMuc, trinhDo) : Course[]
+  + xemChiTiet(courseId) : Course
+  + themVaoGio(courseId) : Enrollment
+  + xacNhanDangKy(courseId) : Enrollment
+  + vietDanhGia(courseId, rating, content, images) : Review
+  + binhChonHuuIch(reviewId) : void
+}
+
+class QuanTriVien <<actor>> {
+  + quanLyKhoaHoc() : void
+  + quanLyGiangVien() : void
+  + kiemDuyetDanhGia(reviewId, status) : Review
+}
+
+class Instructor {
+  - id : String
+  - name : String
+  - bio : String
+  - avatar : String
+  - expertise : String[]
+  - createdAt : DateTime
+  - updatedAt : DateTime
+  + create() : Instructor
+  + update(data) : Instructor
+  + delete() : void
+  + hasCourses() : Boolean
+}
+
+class Course {
+  - id : String
+  - title : String
+  - description : String
+  - category : String
+  - level : String
+  - instructorId : String
+  - fee : Float
+  - totalSeats : Int
+  - enrolledSeats : Int
+  - syllabus : String[]
+  - schedule : String
+  - duration : String
+  - thumbnail : String
+  - createdAt : DateTime
+  - updatedAt : DateTime
+  + create() : Course
+  + update(data) : Course
+  + delete() : void
+  + getAvailableSeats() : Int
+  + incrementEnrolledSeats() : void
+  + getAverageRating() : Float
+}
+
+class Review {
+  - id : String
+  - courseId : String
+  - userId : String
+  - userName : String
+  - userAvatar : String
+  - rating : Int
+  - content : String
+  - images : String[]
+  - createdAt : DateTime
+  - helpfulCount : Int
+  - status : ReviewStatus
+  + create() : Review
+  + moderate(status : ReviewStatus) : Review
+  + toggleVote(userId) : ReviewVote
+}
+
+class ReviewVote {
+  - id : String
+  - reviewId : String
+  - userId : String
+  - value : Int
+}
+
+class Enrollment {
+  - id : String
+  - courseId : String
+  - userId : String
+  - status : EnrollmentStatus
+  - createdAt : DateTime
+  + addToCart() : Enrollment
+  + confirm() : Enrollment
+}
+
+enum ReviewStatus {
+  VISIBLE
+  HIDDEN
+}
+
+enum EnrollmentStatus {
+  CART
+  CONFIRMED
+}
+
+Instructor "1" -- "0..*" Course : giảng dạy >
+Course "1" *-- "0..*" Review : có >
+Course "1" *-- "0..*" Enrollment : có >
+Review "1" *-- "0..*" ReviewVote : nhận >
+HocVien "1" -- "0..*" Enrollment : đăng ký >
+HocVien "1" -- "0..*" Review : viết >
+HocVien "1" -- "0..*" ReviewVote : bình chọn >
+QuanTriVien ..> Course : quản lý
+QuanTriVien ..> Instructor : quản lý
+QuanTriVien ..> Review : kiểm duyệt
+Review --> ReviewStatus
+Enrollment --> EnrollmentStatus
+@enduml

@@ -1,0 +1,79 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype ortho
+skinparam entityBorderColor #2F5597
+skinparam entityBackgroundColor #FDFDFD
+hide circle
+
+entity "Instructor" as I {
+  * id : VARCHAR(191) <<PK>>
+  --
+  * name : VARCHAR(191)
+  * bio : VARCHAR(191)
+  * avatar : VARCHAR(191)
+  * expertise : JSON
+  * createdAt : DATETIME(3)
+  * updatedAt : DATETIME(3)
+}
+
+entity "Course" as C {
+  * id : VARCHAR(191) <<PK>>
+  --
+  * instructorId : VARCHAR(191) <<FK>>
+  * title : VARCHAR(191)
+  * description : VARCHAR(191)
+  * category : VARCHAR(191)
+  * level : VARCHAR(191)
+  * fee : DOUBLE
+  * totalSeats : INT
+  * enrolledSeats : INT = 0
+  * syllabus : JSON
+  * schedule : VARCHAR(191)
+  * duration : VARCHAR(191)
+  * thumbnail : VARCHAR(191)
+  * createdAt : DATETIME(3)
+  * updatedAt : DATETIME(3)
+}
+
+entity "Review" as R {
+  * id : VARCHAR(191) <<PK>>
+  --
+  * courseId : VARCHAR(191) <<FK>>
+  * userId : VARCHAR(191)
+  * userName : VARCHAR(191)
+  * userAvatar : VARCHAR(191)
+  * rating : INT
+  * content : VARCHAR(191)
+  * images : JSON
+  * createdAt : DATETIME(3)
+  * helpfulCount : INT = 0
+  * status : ENUM('VISIBLE','HIDDEN')
+}
+
+entity "ReviewVote" as V {
+  * id : VARCHAR(191) <<PK>>
+  --
+  * reviewId : VARCHAR(191) <<FK>>
+  * userId : VARCHAR(191)
+  * value : INT = 1
+  ..
+  UNIQUE (reviewId, userId)
+}
+
+entity "Enrollment" as E {
+  * id : VARCHAR(191) <<PK>>
+  --
+  * courseId : VARCHAR(191) <<FK>>
+  * userId : VARCHAR(191)
+  * status : ENUM('CART','CONFIRMED')
+  * createdAt : DATETIME(3)
+}
+
+I ||--o{ C : "instructorId\n(ON DELETE RESTRICT)"
+C ||--o{ R : "courseId\n(ON DELETE CASCADE)"
+C ||--o{ E : "courseId\n(ON DELETE CASCADE)"
+R ||--o{ V : "reviewId\n(ON DELETE CASCADE)"
+@enduml
